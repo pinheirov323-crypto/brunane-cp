@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brunane CP</title>
+<meta name="description" content="BRUNANE • Centro de Produção — demanda, produção, compras e requisições.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Brunane CP">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1c1513" media="(prefers-color-scheme: dark)">
+<style>
+  html, body { margin: 0; height: 100%; background: #fff; overflow: hidden; }
+  @media (prefers-color-scheme: dark) { html, body { background: #1c1513; } }
+  #app { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
+  #splash { position: fixed; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+    background: #fff; font: 600 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #5a3a2e; transition: opacity .35s, visibility .35s; }
+  #splash.fim { opacity: 0; visibility: hidden; }
+  #splash img { width: 168px; height: 168px; border-radius: 36px; box-shadow: 0 10px 30px rgba(90, 58, 46, .16); }
+  .sp { width: 30px; height: 30px; border-radius: 50%; border: 3px solid #f1e4df; border-top-color: #d9719a; animation: g .75s linear infinite; }
+  @keyframes g { to { transform: rotate(360deg); } }
+  #lento { display: none; text-align: center; padding: 0 28px; font-weight: 500; color: #7a6259; }
+  #lento a { display: inline-block; margin-top: 10px; padding: 10px 18px; border-radius: 12px; background: #5a3a2e; color: #fff; text-decoration: none; font-weight: 700; }
+  .carvo { position: absolute; bottom: calc(18px + env(safe-area-inset-bottom)); font-size: 11px; font-weight: 500; color: #a9988f; }
+</style>
+</head>
+<body>
+<div id="splash" role="status" aria-live="polite">
+  <img src="icone-512.png" alt="Brunane">
+  <div class="sp" aria-hidden="true"></div>
+  <div id="msg">Abrindo o Centro de Produção...</div>
+  <div id="lento">A conexão está lenta.<br><a id="direto" href="#" rel="noopener">Abrir direto no navegador</a></div>
+  <div class="carvo">Desenvolvido por Carvo Consultoria</div>
+</div>
+<iframe id="app" title="BRUNANE • Centro de Produção" allow="clipboard-read; clipboard-write; fullscreen"></iframe>
+<script>
+  // Endereço do sistema (implantação do Apps Script). O link nunca muda entre versões.
+  var APP_URL = 'https://script.google.com/macros/s/AKfycbxaqk037xSqOR30SWYlkz3Fd-1rEmkoO3jo-OfXEGDOe8RcH79WyuxpCMW-iOsBE6Xu/exec';
+  var app = document.getElementById('app'), splash = document.getElementById('splash');
+  document.getElementById('direto').href = APP_URL;
+  app.addEventListener('load', function () { setTimeout(function () { splash.className = 'fim'; }, 400); });
+  setTimeout(function () { if (splash.className !== 'fim') document.getElementById('lento').style.display = 'block'; }, 20000);
+  app.src = APP_URL;
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+</script>
+</body>
+</html>
