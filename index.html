@@ -352,6 +352,45 @@ select option{background:var(--surface);color:var(--text);font-weight:500}
 .sel-row .un-in{width:64px!important;height:40px!important;text-align:center;padding:0 6px!important}
 .sel-vazio{padding:16px;border:1.5px dashed var(--border-strong);border-radius:var(--r-sm);color:var(--muted);text-align:center;margin-top:14px}
 
+/* ---------- Demanda: "O que produzir" (só leitura) ---------- */
+.rs-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.rs-k{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:12px 14px}
+.rs-k b{display:block;font-size:24px;font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums}
+.rs-k span{font-size:12px;color:var(--muted);font-weight:600}
+.rs-cat{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);margin-bottom:12px;overflow:hidden}
+.rs-cat-h{display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid var(--border);background:var(--surface-2)}
+.rs-cat-h .dot{width:10px;height:10px;border-radius:50%;flex:none}
+.rs-cat-h h3{font-size:15px;font-weight:800;flex:1;min-width:0}
+.rs-cat-h .t{font-size:12.5px;color:var(--muted);font-weight:600;white-space:nowrap}
+.rs-cat-h .t b{color:var(--text);font-size:14px}
+.rs-t{width:100%;border-collapse:collapse;table-layout:fixed;font-variant-numeric:tabular-nums}
+.rs-t th{font-size:10.5px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);font-weight:700;padding:8px 4px;text-align:center;border-bottom:1px solid var(--border);line-height:1.2;vertical-align:bottom;overflow-wrap:anywhere}
+.rs-t td{padding:8px 6px;text-align:center;border-bottom:1px solid var(--border);font-size:14px}
+.rs-t tbody tr:last-child td{border-bottom:0}
+.rs-t tbody tr:hover td{background:var(--surface-3)}
+.rs-t .p{text-align:left;font-weight:700;padding-left:14px;width:30%;overflow-wrap:anywhere}
+.rs-t th.tot,.rs-t td.tot{width:86px}
+.rs-t .p small{font-weight:600;color:var(--muted);margin-left:6px}
+.rs-t .z{color:var(--faint)}
+.rs-t .tot{font-weight:800;font-size:15px;background:var(--accent-soft);color:var(--accent-ink);padding-right:14px}
+.rs-t tfoot td{font-weight:800;background:var(--surface-2);border-top:1.5px solid var(--border-strong);border-bottom:0}
+.rs-t i{font-style:normal;font-size:10px;font-weight:700;color:var(--c-fritos);margin-left:3px}
+.rs-mob{display:none}
+.rs-it{display:flex;align-items:flex-start;gap:10px;padding:11px 14px;border-bottom:1px solid var(--border)}
+.rs-it:last-child{border-bottom:0}
+.rs-it .nm{flex:1;min-width:0;font-weight:700;font-size:14px;line-height:1.3}
+.rs-it .lj{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.rs-it .lj span{font-size:12px;font-weight:600;background:var(--surface-3);border-radius:99px;padding:2px 9px;white-space:nowrap}
+.rs-it .lj span b{font-weight:800}
+.rs-it .tt{font-size:20px;font-weight:800;color:var(--accent-ink);white-space:nowrap;font-variant-numeric:tabular-nums}
+.rs-it .tt small{display:block;font-size:10.5px;font-weight:600;color:var(--muted);text-align:right}
+.rs-lojas{display:flex;flex-wrap:wrap;gap:8px}
+.rs-lojas div{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-sm);padding:8px 12px;min-width:104px}
+.rs-lojas div span{display:block;font-size:11.5px;font-weight:700;color:var(--muted);text-transform:uppercase}
+.rs-lojas div b{font-size:18px;font-variant-numeric:tabular-nums}
+@media (max-width:560px){.toolbar .seg.modo{flex:1;min-width:0}.seg.modo+.sp{display:none}.seg.modo button{flex:1;justify-content:center;padding:0 6px;gap:5px;font-size:13px}.seg.modo button svg{display:none}}
+@media (max-width:900px){.rs-desk{display:none}.rs-mob{display:block}.rs-kpis{gap:8px}.rs-k{padding:10px}.rs-k b{font-size:20px}}
+
 /* ---------- Contagem diária ---------- */
 .ct-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px 12px;margin-bottom:6px}
 .ct-row{display:flex;align-items:center;gap:10px;padding:5px 6px 5px 12px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--surface);cursor:text}
@@ -676,7 +715,7 @@ function leituraDaView(v) {
   const d = { data: S.data };
   if (v === 'painel') return ['painel', d];
   if (v === 'pedido') {
-    if (S.user.perfil !== 'loja' && (S.pedModo || LS.get('bcp_pedmodo', 'loja')) === 'grade' && podeGrade()) return ['producao.dia', d];
+    if (S.user.perfil !== 'loja' && podeGrade() && ['grade', 'resumo'].includes(S.pedModo || LS.get('bcp_pedmodo2', 'resumo'))) return ['producao.dia', d];
     return ['pedido.get', { data: S.data, lojaId: S.lojaSel || (lojasAtivas()[0] || {}).id }];
   }
   if (v === 'producao' || v === 'expedicao') return ['producao.dia', d];
@@ -1201,15 +1240,16 @@ function notificarNovos(val) {
 const podeGrade = () => PRD.includes(S.user.perfil);
 function seletorModo() {
   if (!podeGrade()) return '';
-  return `<div class="toolbar"><div class="seg">
-    <button class="${S.pedModo !== 'grade' ? 'on' : ''}" onclick="trocarModo('loja')">${ic('store', 16)} Por loja</button>
-    <button class="${S.pedModo === 'grade' ? 'on' : ''}" onclick="trocarModo('grade')">${ic('list', 16)} Todas as lojas (grade)</button>
+  return `<div class="toolbar"><div class="seg modo">
+    <button class="${S.pedModo === 'resumo' ? 'on' : ''}" onclick="trocarModo('resumo')">${ic('check', 16)} O que produzir</button>
+    <button class="${S.pedModo === 'loja' ? 'on' : ''}" onclick="trocarModo('loja')">${ic('store', 16)} <span><span class="hide-m">Lançar </span>por loja</span></button>
+    <button class="${S.pedModo === 'grade' ? 'on' : ''}" onclick="trocarModo('grade')">${ic('list', 16)} <span><span class="hide-m">Lançar em </span>grade</span></button>
   </div><span class="sp"></span><button class="btn" onclick="imprimirProducao()" title="Imprimir o que a cozinha vai produzir">${ic('print', 16)}<span class="hide-m"> Imprimir produção</span></button></div>`;
 }
 async function trocarModo(m) {
   if (S.pedModo === m) return;
   if (S.dirty) { const ok = await confirmar('Há alterações não salvas. Trocar de visualização mesmo assim?', { ok: 'Trocar', perigo: true }); if (!ok) return; }
-  S.dirty = false; S.pedModo = m; LS.set('bcp_pedmodo', m); render();
+  S.dirty = false; S.pedModo = m; LS.set('bcp_pedmodo2', m); render();
 }
 const ST_CURTO = { novo: 'Sem pedido', rascunho: 'Rascunho', enviado: 'Pedido feito', producao: 'Pedido feito', expedido: 'Enviado', recebido: 'Recebido' };
 function barraLojas(resumo) {
@@ -1221,7 +1261,9 @@ function barraLojas(resumo) {
 }
 async function vPedido(sil) {
   const staff = S.user.perfil !== 'loja';
-  if (!S.pedModo) S.pedModo = LS.get('bcp_pedmodo', 'loja');
+  if (!S.pedModo) S.pedModo = LS.get('bcp_pedmodo2', podeGrade() ? 'resumo' : 'loja');
+  if (S.pedModo === 'resumo' && !(staff && podeGrade())) S.pedModo = 'loja';
+  if (staff && S.pedModo === 'resumo') return vResumoDia();
   if (staff && S.pedModo === 'grade' && podeGrade()) return vGrade(sil);
   if (staff && (!S.lojaSel || !S.L[S.lojaSel])) S.lojaSel = (lojasAtivas()[0] || {}).id;
   const r = await carregar('pedido.get', { data: S.data, lojaId: S.lojaSel });
@@ -1314,6 +1356,47 @@ async function vGrade() {
   r.pedidos.forEach(p => { S.grade[p.lojaId] = S.grade[p.lojaId] || {}; Object.entries(p.itens || {}).forEach(([k, v]) => { if (v.q > 0) S.grade[p.lojaId][k] = v.q; }); });
   S.dirty = false;
   desenharGrade();
+}
+/* "O que produzir": só os produtos com quantidade, para qual loja vai e o total */
+async function vResumoDia() {
+  const r = await carregar('producao.dia', { data: S.data });
+  S.resDia = r; S.dirty = false;
+  desenharResumoDia();
+}
+function desenharResumoDia() {
+  const r = S.resDia, rasc = !!S.resRasc, peds = validos(r.pedidos, rasc), m = matriz(peds);
+  const lojasAt = lojasAtivas(), lojas = lojasAt.filter(l => peds.some(p => p.lojaId === l.id && qtdItens(p)));
+  const semPedido = lojasAt.filter(l => !lojas.includes(l));
+  const nRasc = r.pedidos.filter(p => p.status === 'rascunho' && qtdItens(p)).length;
+  const prodIds = Object.keys(m).filter(k => S.P[k]);
+  const totalUn = prodIds.reduce((t, k) => t + m[k].t, 0);
+  const cru = (c, l) => c === 'fritos' && l.fritosCru ? '<i>cru</i>' : '';
+  let h = seletorModo();
+  h += `<div class="rs-kpis"><div class="rs-k"><b>${prodIds.length}</b><span>produtos para fazer</span></div>
+    <div class="rs-k"><b>${fmt(totalUn)}</b><span>unidades no total</span></div>
+    <div class="rs-k"><b>${lojas.length}<small style="font-size:14px;color:var(--muted)"> de ${lojasAt.length}</small></b><span>lojas com pedido</span></div></div>`;
+  if (semPedido.length || nRasc) h += `<div class="alert ${semPedido.length ? 'a-warn' : 'a-info'} mb">${ic('info', 18)}<div style="flex:1">
+    ${semPedido.length ? `Sem pedido ${rasc ? '' : 'feito '}ainda: <b>${semPedido.map(l => esc(l.nome)).join(', ')}</b>.` : ''}
+    ${nRasc ? ` <label class="check" style="display:inline-flex;margin-left:4px"><input type="checkbox" ${rasc ? 'checked' : ''} onchange="S.resRasc=this.checked;desenharResumoDia()"> Incluir ${nRasc} pedido(s) em rascunho</label>` : ''}</div></div>`;
+  if (!prodIds.length) { $('#main').innerHTML = h + vazio(`Nenhum produto para produzir em ${fmtData(S.data)}${nRasc && !rasc ? ' (há rascunhos: marque "Incluir" acima)' : ''}.`, 'check'); return; }
+  S.boot.categorias.forEach(c => {
+    const ps = S.boot.produtos.filter(p => p.categoria === c.id && m[p.id]);
+    if (!ps.length) return;
+    const totC = ps.reduce((t, p) => t + m[p.id].t, 0), totL = {};
+    ps.forEach(p => lojas.forEach(l => totL[l.id] = (totL[l.id] || 0) + (m[p.id][l.id] || 0)));
+    h += `<div class="rs-cat ${catCls(c.id)}"><div class="rs-cat-h"><span class="dot" style="background:var(--c-${c.id},var(--accent))"></span><h3>${esc(c.nome)}</h3><span class="t">${ps.length} produto(s) · <b>${fmt(totC)}</b> un</span></div>
+      <div class="rs-desk tbl-wrap" style="border:0;border-radius:0"><table class="rs-t"><thead><tr><th class="p">Produto</th>${lojas.map(l => `<th>${esc(l.nome)}</th>`).join('')}<th class="tot">Total</th></tr></thead>
+        <tbody>${ps.map(p => { const x = m[p.id]; return `<tr><td class="p">${esc(p.nome)}${p.unidade && p.unidade !== 'un' ? `<small>${esc(p.unidade)}</small>` : ''}</td>${lojas.map(l => x[l.id] ? `<td>${fmt(x[l.id])}${cru(c.id, l)}</td>` : '<td class="z">·</td>').join('')}<td class="tot">${fmt(x.t)}</td></tr>`; }).join('')}</tbody>
+        <tfoot><tr><td class="p">Total</td>${lojas.map(l => `<td>${totL[l.id] ? fmt(totL[l.id]) : '·'}</td>`).join('')}<td class="tot">${fmt(totC)}</td></tr></tfoot></table></div>
+      <div class="rs-mob">${ps.map(p => { const x = m[p.id]; return `<div class="rs-it"><div class="nm">${esc(p.nome)}<div class="lj">${lojas.filter(l => x[l.id]).map(l => `<span>${esc(l.nome)} <b>${fmt(x[l.id])}</b>${cru(c.id, l)}</span>`).join('')}</div></div>
+        <div class="tt">${fmt(x.t)}<small>${esc(p.unidade || 'un')}</small></div></div>`; }).join('')}</div></div>`;
+  });
+  const totLoja = {}; prodIds.forEach(k => lojas.forEach(l => totLoja[l.id] = (totLoja[l.id] || 0) + (m[k][l.id] || 0)));
+  h += `<div class="sec-t" style="margin-top:18px">Total por loja <span class="line"></span></div>
+    <div class="rs-lojas">${lojas.map(l => `<div><span>${esc(l.nome)}</span><b>${fmt(totLoja[l.id])}</b> <small class="muted">un</small></div>`).join('')}</div>`;
+  const obs = peds.filter(p => p.obs);
+  if (obs.length) h += `<div class="card mt"><div class="card-h"><h3>${ic('info', 16)} Observações das lojas</h3></div>${obs.map(p => `<div class="small" style="margin-bottom:4px"><b>${esc(lojaNome(p.lojaId))}:</b> ${esc(p.obs)}</div>`).join('')}</div>`;
+  $('#main').innerHTML = h;
 }
 const diaArquivado = () => { const d = new Date(); d.setDate(d.getDate() - 60); return S.data < d.toLocaleDateString('sv-SE'); };
 function gradeTravada(lojaId) { if (diaArquivado()) return true; const p = porLoja(S.gradeDia.pedidos)[lojaId]; return !!(p && ['expedido', 'recebido'].includes(p.status)); }
