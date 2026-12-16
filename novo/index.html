@@ -2633,7 +2633,8 @@ async function excluirUsuario(id) {
 function blocoMigracao() {
   if (!S.boot.senhasProtegidas) return `<div class="card mb"><div class="row wrap" style="gap:10px"><div style="flex:1;min-width:240px"><b>Migração para o Supabase</b><div class="small muted">Baixa uma cópia completa (lojas, produtos, pedidos, requisições, contagens, motoboys e usuários) para importar na versão nova. O arquivo contém as senhas: apague depois de importar.</div></div>
     <button class="btn" onclick="baixarCopiaMigracao()">${ic('download', 16)} Baixar cópia completa</button></div></div>`;
-  if (S.boot.importadoEm) return '';
+  if (S.boot.importadoEm) return `<div class="card mb"><div class="row wrap" style="gap:10px"><div style="flex:1;min-width:240px"><b>Dados importados em ${fmtDH(S.boot.importadoEm)}</b><div class="small muted">Na virada, importe uma cópia nova para trazer o que foi lançado na versão antiga depois disso. <b>Substitui tudo</b> o que estiver nesta base.</div></div>
+    <label class="btn">${ic('download', 16)} Importar nova cópia<input type="file" accept=".json,application/json" style="display:none" onchange="importarCopia(this, true)"></label></div></div>`;
   return `<div class="card mb" style="border-color:var(--accent)"><div class="row wrap" style="gap:10px"><div style="flex:1;min-width:240px"><b>Base nova — importe os dados da versão atual</b><div class="small muted">Escolha o arquivo baixado em <b>Usuários e acessos › Baixar cópia completa</b> na versão atual. Os dados de exemplo desta base serão substituídos. Só pode ser feito uma vez.</div></div>
     <label class="btn btn-primary">${ic('download', 16)} Importar cópia<input type="file" accept=".json,application/json" style="display:none" onchange="importarCopia(this)"></label></div></div>`;
 }
@@ -2647,13 +2648,14 @@ async function baixarCopiaMigracao() {
     toast(`Cópia baixada: ${n} registros`, 'ok');
   });
 }
-async function importarCopia(inp) {
+async function importarCopia(inp, substituir) {
   const arq = inp.files[0]; inp.value = ''; if (!arq) return;
   let copia; try { copia = JSON.parse(await arq.text()); } catch (e) { toast('Arquivo inválido.', 'err'); return; }
   const tb = copia.tabelas || {}, n = k => (tb[k] || []).length;
+  if (substituir && (window.prompt('ATENÇÃO: tudo o que foi lançado nesta base será trocado pela cópia de ' + (copia.geradoEm || '?') + '.\nPara confirmar, digite SUBSTITUIR') || '').trim().toUpperCase() !== 'SUBSTITUIR') { toast('Importação cancelada.'); return; }
   if (!(await confirmar(`Importar a cópia de <b>${esc(String(copia.geradoEm || '?'))}</b>?<br><br>${n('usuarios')} usuários · ${n('lojas')} lojas · ${n('produtos')} produtos · ${n('pedidos') + n('pedidos_hist')} pedidos · ${n('requisicoes')} requisições · ${n('contagens') + n('contagens_hist')} contagens · ${n('entregadores')} motoboys<br><br>Os dados atuais desta base serão <b>substituídos</b>. Depois todos entram com o login e a senha que já usavam.`, { ok: 'Importar', perigo: true }))) return;
   await run(async () => {
-    const r = await api('sistema.importar', { copia });
+    const r = await api('sistema.importar', { copia, substituir: substituir ? 'SUBSTITUIR' : '' });
     toast('Importação concluída: ' + Object.keys(r).reduce((t, k) => t + r[k], 0) + ' registros', 'ok');
     setTimeout(() => location.reload(), 1200);
   });
