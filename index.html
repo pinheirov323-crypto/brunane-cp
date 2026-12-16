@@ -518,6 +518,7 @@ select option{background:var(--surface);color:var(--text);font-weight:500}
 }
 
 /* ---------- Impressão ---------- */
+@page{size:A4 landscape;margin:10mm}
 @media print{
   :root,:root[data-theme="dark"]{--bg:#fff;--surface:#fff;--surface-2:#f4f4f4;--surface-3:#eee;--text:#000;--muted:#444;--faint:#777;--border:#bbb;--border-strong:#999;--accent-soft:#eee;--accent-ink:#000;--shadow:none;color-scheme:light}
   body{background:#fff}
@@ -558,6 +559,15 @@ select option{background:var(--surface);color:var(--text);font-weight:500}
   .guia-nota{font-size:9.5px;color:#333;margin-top:10px}
   .guia-corte{border-top:1.5px dashed #000;margin:14px 0;text-align:center;font-size:9px;line-height:0}.guia-corte span{background:#fff;padding:0 8px}
   .guia-corte.quebra{break-after:page;border:0;margin:0;font-size:0}
+  .guia-par{display:grid;grid-template-columns:minmax(0,1fr) 22px minmax(0,1fr);gap:0 8px;align-items:start}
+  .guia-par .guia{font-size:11px}
+  .guia-par .guia-info{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .guia-par .guia-ass{gap:10px;margin-top:34px}
+  .guia th,.guia td{line-height:1.25}
+  .guia-par .guia-info{gap:2px 12px;margin-bottom:6px}
+  .guia-par .guia td.gconf{width:70px}
+  .guia-corte-v{align-self:stretch;border-left:1.5px dashed #000;margin-left:10px;position:relative;min-height:120mm}
+  .guia-corte-v span{position:absolute;top:50%;left:-11px;transform:translateY(-50%) rotate(-90deg);transform-origin:center;white-space:nowrap;font-size:9px;background:#fff;padding:0 6px;margin-left:-26px}
   body.print-prod #print-area{display:block}
   body.print-prod .print-brand{display:none!important}
 }
@@ -1086,7 +1096,7 @@ function montarImpressaoProd(rasc) {
   const obs = peds.filter(p => p.obs);
   if (obs.length) h += `<div class="pp-cat"><h3>Observações das lojas</h3><ul class="pp-obs">${obs.map(p => `<li><b>${esc(lojaNome(p.lojaId))}:</b> ${esc(p.obs)}</li>`).join('')}</ul></div>`;
   const { cols, zoom } = ajustarUmaFolha(cab, h);
-  imprimirArea(`<div class="pp-wrap" style="zoom:${zoom}">${cab}<div class="pp-cols ${cols === 1 ? 'c1' : ''}">${h}</div></div>`, { paisagem: true });
+  imprimirArea(`<div class="pp-wrap" style="zoom:${zoom}">${cab}<div class="pp-cols ${cols === 1 ? 'c1' : ''}">${h}</div></div>`, );
 }
 /* Mede a lista fora da tela e escolhe 1 ou 2 colunas + redução para caber numa folha A4 deitada */
 function ajustarUmaFolha(cab, corpo) {
@@ -1104,9 +1114,9 @@ function ajustarUmaFolha(cab, corpo) {
   m.remove();
   return a.zoom >= b.zoom ? a : b;
 }
-function imprimirArea(html, { paisagem = false, classe = '' } = {}) {
+function imprimirArea(html, { classe = '' } = {}) {
   $('#print-area').innerHTML = html;
-  const pg = document.createElement('style'); pg.textContent = `@page{size:A4 ${paisagem ? 'landscape' : 'portrait'};margin:10mm}`;
+  const pg = document.createElement('style'); pg.textContent = '@page{size:A4 landscape;margin:10mm}';
   document.head.appendChild(pg);
   const cls = ['print-prod'].concat(classe ? [classe] : []);
   document.body.classList.add(...cls);
@@ -1115,6 +1125,7 @@ function imprimirArea(html, { paisagem = false, classe = '' } = {}) {
 }
 
 /* ---- Guia de saída (2 vias): o que saiu, quem autorizou, quem leva, quem recebe ---- */
+const GUIA_MAX_LADO = 18; // medido: 18 itens = 178 mm de 190 úteis; as 2 vias cabem lado a lado numa folha paisagem
 function imprimirGuia(g) {
   const quando = g.saida ? fmtDH(g.saida) : '____/____  ____:____';
   const tot = g.itens.reduce((t, i) => t + (i.q || 0), 0);
@@ -1126,13 +1137,16 @@ function imprimirGuia(g) {
     <tfoot><tr><td></td><td><b>${g.itens.length} item(ns)</b></td><td></td><td class="gq">${fmt(tot)}</td><td></td></tr></tfoot></table>
     ${g.obs ? `<div class="guia-obs"><b>Obs.:</b> ${esc(g.obs)}</div>` : ''}
     <div class="guia-ass">
-      <div><b>${esc(g.autorizadoPor || '')}&nbsp;</b>Autorizado por (CP) — assinatura</div>
-      <div><b>${esc(g.entregador || '')}&nbsp;</b>Entregador / motoboy — assinatura · saída ____:____</div>
-      <div><b>&nbsp;</b>Recebido por (loja) — nome, assinatura · chegada ____:____</div>
+      <div><b>${esc(g.autorizadoPor || '')}&nbsp;</b>Autorizado por (CP)</div>
+      <div><b>${esc(g.entregador || '')}&nbsp;</b>Motoboy · saída ____:____</div>
+      <div><b>&nbsp;</b>Recebido por (loja) · chegada ____:____</div>
     </div>
     <div class="guia-nota">Conferir na frente do entregador. Qualquer diferença: anotar em "Conferido na loja" e informar no app. Sem as três assinaturas, a saída não está conferida.</div>
   </section>`;
-  imprimirArea(via('1ª VIA — CENTRO DE PRODUÇÃO') + `<div class="guia-corte ${g.itens.length > 10 ? 'quebra' : ''}"><span>✂ cortar aqui</span></div>` + via('2ª VIA — LOJA'), { classe: 'print-guia' });
+  const v1 = via('1ª VIA — CENTRO DE PRODUÇÃO'), v2 = via('2ª VIA — LOJA');
+  imprimirArea(g.itens.length <= GUIA_MAX_LADO
+    ? `<div class="guia-par">${v1}<div class="guia-corte-v"><span>✂ cortar aqui</span></div>${v2}</div>`
+    : v1 + '<div class="guia-corte quebra"></div>' + v2, { classe: 'print-guia' });
 }
 function guiaDeReq(r) {
   const e = r.envio || {};
